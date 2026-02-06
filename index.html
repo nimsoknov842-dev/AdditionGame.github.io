@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Addition Facts Game</title>
+
+<style>
+body {
+  margin: 0;
+  background: #f3e2b3;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+h1 { margin: 15px; }
+
+.game-container {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 30px;
+  margin-top: 20px;
+}
+
+/* រៀបចំ Board ឱ្យត្រូវតាមទំហំរូបភាពរបស់អ្នក */
+.board {
+  position: relative;
+  width: 950px;  /* ទំហំសមស្របតាមរូបភាព */
+  height: 630px;
+  background: url("board-bg.jpg") no-repeat center;
+  background-size: 100% 100%;
+  border: 8px solid #FFD700;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+}
+
+.player {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  position: absolute;
+  border: 3px solid white;
+  box-shadow: 0 0 10px rgba(0,0,0,0.5);
+  transition: all 0.3s ease; /* ឱ្យកូនអុកលោតរលោង */
+  z-index: 10;
+}
+
+.red { background: #ff0000; }
+.blue { background: #0000ff; }
+
+.control-panel {
+  background: #2f6b1f;
+  color: white;
+  padding: 20px;
+  border-radius: 15px;
+  width: 220px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+button {
+  padding: 12px 20px;
+  font-size: 18px;
+  cursor: pointer;
+  background: #FFD700;
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+button:hover { background: #fff; }
+
+.popup {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+}
+
+.popup-content {
+  background: white;
+  padding: 30px;
+  border-radius: 15px;
+  width: 300px;
+  text-align: center;
+}
+
+.question-text { font-size: 32px; font-weight: bold; margin-bottom: 20px; }
+input { width: 80%; padding: 10px; font-size: 20px; text-align: center; }
+
+.hidden { display: none; }
+</style>
+</head>
+
+<body>
+
+<h1>Addition Facts Game</h1>
+
+<div class="game-container">
+  <div id="board" class="board">
+    <div id="red" class="player red"></div>
+    <div id="blue" class="player blue"></div>
+  </div>
+
+  <div class="control-panel">
+    <div style="font-size: 50px; margin-bottom: 10px;" id="dice-icon">🎲</div>
+    <button id="rollBtn">បោះឡុកឡាក់</button>
+    <div style="margin-top: 20px; font-size: 18px;">
+      <p>លេខចេញ: <span id="dice" style="font-size: 24px; color: #FFD700;">-</span></p>
+      <p>វេនអ្នកលេង: <span id="turn" style="padding: 5px 10px; border-radius: 5px; background: red;">ក្រហម</span></p>
+    </div>
+  </div>
+</div>
+
+<div id="popup" class="popup hidden">
+  <div class="popup-content">
+    <h3>គណនាផលបូក</h3>
+    <p id="question" class="question-text"></p>
+    <input type="number" id="answer" placeholder="ចម្លើយ">
+    <br><br>
+    <button id="submit">បញ្ជូនចម្លើយ</button>
+  </div>
+</div>
+
+<script>
+const red = document.getElementById("red");
+const blue = document.getElementById("blue");
+const rollBtn = document.getElementById("rollBtn");
+const diceEl = document.getElementById("dice");
+const turnEl = document.getElementById("turn");
+const popup = document.getElementById("popup");
+const questionEl = document.getElementById("question");
+const answerEl = document.getElementById("answer");
+const submitBtn = document.getElementById("submit");
+
+/* កំណត់ទីតាំងកូអរដោនេថ្មីតាមគន្លង Spiral ចាប់ពី Start (ឆ្វេងក្រោម) */
+const cells = [
+  // ជួរក្រោម (ឆ្វេងទៅស្តាំ) - Start
+  {x:45, y:565}, {x:105, y:565}, {x:170, y:565}, {x:235, y:565}, {x:300, y:565}, {x:365, y:565}, {x:430, y:565}, {x:495, y:565}, {x:560, y:565}, {x:625, y:565}, {x:690, y:565}, {x:755, y:565}, {x:820, y:565}, {x:885, y:565},
+  // ជួរស្តាំ (ឡើងលើ)
+  {x:885, y:500}, {x:885, y:435}, {x:885, y:370}, {x:885, y:305}, {x:885, y:240}, {x:885, y:175}, {x:885, y:110}, {x:885, y:45},
+  // ជួរលើ (ស្តាំទៅឆ្វេង)
+  {x:820, y:45}, {x:755, y:45}, {x:690, y:45}, {x:625, y:45}, {x:560, y:45}, {x:495, y:45}, {x:430, y:45}, {x:365, y:45}, {x:300, y:45}, {x:235, y:45}, {x:170, y:45}, {x:105, y:45}, {x:45, y:45},
+  // ជួរឆ្វេង (ចុះក្រោម)
+  {x:45, y:110}, {x:45, y:175}, {x:45, y:240}, {x:45, y:305}, {x:45, y:370}, {x:45, y:435}, {x:45, y:500},
+  // ជួរក្នុងទី២ (ឆ្វេងទៅស្តាំ)
+  {x:105, y:500}, {x:170, y:500}, {x:235, y:500}, {x:300, y:500}, {x:365, y:500}, {x:430, y:500}, {x:495, y:500}, {x:560, y:500}, {x:625, y:500}, {x:690, y:500}, {x:755, y:500}, {x:820, y:500},
+  // ជួរស្តាំទី២ (ឡើងលើ)
+  {x:820, y:435}, {x:820, y:370}, {x:820, y:305}, {x:820, y:240}, {x:820, y:110},
+  // ជួរលើទី២ (ស្តាំទៅឆ្វេង)
+  {x:755, y:110}, {x:690, y:110}, {x:625, y:110}, {x:560, y:110}, {x:495, y:110}, {x:430, y:110}, {x:365, y:110}, {x:300, y:110}, {x:235, y:110}, {x:170, y:110},
+  // ជួរឆ្វេងទី២ (ចុះក្រោម)
+  {x:170, y:175}, {x:170, y:240}, {x:170, y:305}, {x:170, y:370},
+  // ជួរក្នុងទី៣ (ឆ្វេងទៅស្តាំ)
+  {x:235, y:370}, {x:300, y:370}, {x:365, y:370}, {x:430, y:370}, {x:495, y:370}, {x:560, y:370}, {x:625, y:370}, {x:690, y:370},
+  // ជួរស្តាំទី៣ (ឡើងលើ)
+  {x:690, y:305}, {x:690, y:240}, {x:690, y:175},
+  // ជួរលើទី៣ (ស្តាំទៅឆ្វេង) - ទៅកាន់ End
+  {x:625, y:175}, {x:560, y:175}, {x:495, y:175}, {x:430, y:175}, {x:365, y:175}, {x:300, y:175}, {x:235, y:175},
+  // កណ្តាល (End)
+  {x:235, y:240}, {x:300, y:240}
+];
+
+let playerPos = [0, 0];
+let currentPlayer = 0; // 0 = Red, 1 = Blue
+let solution = 0;
+let isMoving = false;
+
+function updatePlayers() {
+  // កូនក្រហម
+  red.style.left = cells[playerPos[0]].x + "px";
+  red.style.top = cells[playerPos[0]].y + "px";
+  // កូនខៀវ (ដាក់ឱ្យឆ្ងាយគ្នាបន្តិចកុំឱ្យបាំងគ្នា)
+  blue.style.left = (cells[playerPos[1]].x + 15) + "px";
+  blue.style.top = (cells[playerPos[1]].y + 5) + "px";
+}
+
+updatePlayers();
+
+rollBtn.onclick = () => {
+  if (isMoving) return;
+  let dice = Math.floor(Math.random() * 6) + 1;
+  diceEl.textContent = dice;
+  isMoving = true;
+  movePlayer(dice);
+};
+
+async function movePlayer(steps) {
+  for (let i = 0; i < steps; i++) {
+    if (playerPos[currentPlayer] < cells.length - 1) {
+      playerPos[currentPlayer]++;
+      updatePlayers();
+      await new Promise(r => setTimeout(r, 300));
+    }
+  }
+  isMoving = false;
+  askQuestion();
+}
+
+function askQuestion() {
+  let num1 = Math.floor(Math.random() * 9) + 1;
+  let num2 = Math.floor(Math.random() * 9) + 1;
+  solution = num1 + num2;
+  questionEl.textContent = `${num1} + ${num2} = ?`;
+  popup.classList.remove("hidden");
+  answerEl.focus();
+}
+
+submitBtn.onclick = () => {
+  let userAns = parseInt(answerEl.value);
+  popup.classList.add("hidden");
+  
+  if (userAns !== solution) {
+    alert("ខុសហើយ! ត្រូវថយក្រោយ ១ ជំហាន");
+    playerPos[currentPlayer] = Math.max(0, playerPos[currentPlayer] - 1);
+    updatePlayers();
+  }
+  
+  answerEl.value = "";
+  currentPlayer = currentPlayer === 0 ? 1 : 0;
+  turnEl.textContent = currentPlayer === 0 ? "ក្រហម" : "ខៀវ";
+  turnEl.style.background = currentPlayer === 0 ? "red" : "blue";
+};
+</script>
+
+</body>
+</html>
